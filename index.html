@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Gestor de enlaces - Acceso rápido a tus sitios favoritos">
+    <meta name="theme-color" content="#667eea">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%23667eea' width='192' height='192'/><text x='50%' y='50%' font-size='100' font-weight='bold' fill='white' text-anchor='middle' dominant-baseline='central'>📍</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%23667eea' width='192' height='192'/><text x='50%' y='50%' font-size='100' font-weight='bold' fill='white' text-anchor='middle' dominant-baseline='central'>📍</text></svg>">
+    <title>MIS ENLACES</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .contenedor {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .seccion {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        h2 {
+            color: #333;
+            font-size: 16px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .botones-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .boton-enlace {
+            padding: 15px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            text-decoration: none;
+            display: block;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .boton-enlace:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .boton-enlace:active {
+            transform: translateY(0);
+        }
+
+        .formulario {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .grupo-input {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input[type="text"], input[type="url"] {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+        }
+
+        input[type="text"]:focus, input[type="url"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .botones-accion {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        button.agregar {
+            flex: 1;
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            font-size: 14px;
+        }
+
+        button.agregar:hover {
+            background: #5568d3;
+        }
+
+        button.limpiar {
+            flex: 1;
+            padding: 12px;
+            background: #e0e0e0;
+            color: #333;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            font-size: 14px;
+        }
+
+        button.limpiar:hover {
+            background: #d0d0d0;
+        }
+
+        .mensaje {
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 14px;
+            text-align: center;
+            display: none;
+        }
+
+        .mensaje.exito {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+
+        .mensaje.error {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+
+        .boton-eliminar {
+            position: absolute;
+            right: 0;
+            top: 0;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 0 8px 0 8px;
+            padding: 5px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .boton-item {
+            position: relative;
+        }
+
+        .boton-item:hover .boton-eliminar {
+            opacity: 1;
+        }
+
+        .lista-vacia {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+            font-style: italic;
+        }
+
+        .badge-pwa {
+            display: inline-block;
+            background: #4CAF50;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-top: 10px;
+            text-align: center;
+            width: 100%;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 24px;
+            }
+
+            .seccion {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="contenedor">
+        <h1>📍 MIS ENLACES</h1>
+
+        <!-- SECCIÓN DE BOTONES -->
+        <div class="seccion">
+            <h2>Enlaces guardados</h2>
+            <div class="botones-container" id="contenedorBotones">
+                <div class="lista-vacia">No hay enlaces aún. ¡Agrega uno!</div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN DE FORMULARIO -->
+        <div class="seccion">
+            <h2>Agregar nuevo enlace</h2>
+            <div class="formulario">
+                <div class="grupo-input">
+                    <label for="titulo">Título del botón</label>
+                    <input type="text" id="titulo" placeholder="Ej: De billares s Legazpi">
+                </div>
+
+                <div class="grupo-input">
+                    <label for="enlace">URL del enlace</label>
+                    <input type="url" id="enlace" placeholder="Ej: https://www.example.com">
+                </div>
+
+                <div class="botones-accion">
+                    <button class="agregar" onclick="agregarEnlace()">Agregar enlace</button>
+                    <button class="limpiar" onclick="limpiarFormulario()">Limpiar</button>
+                </div>
+
+                <div class="mensaje" id="mensajeResultado"></div>
+            </div>
+        </div>
+
+        <div class="badge-pwa" id="badgePWA" style="display: none;">
+            ✓ APP INSTALADA
+        </div>
+    </div>
+
+    <script>
+        // REGISTRAR SERVICE WORKER
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').then(reg => {
+                console.log('Service Worker registrado:', reg);
+            }).catch(err => {
+                console.log('Error registrando Service Worker:', err);
+            });
+        }
+
+        // DETECTAR SI ESTÁ INSTALADA
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+        });
+
+        window.addEventListener('appinstalled', () => {
+            document.getElementById('badgePWA').style.display = 'block';
+        });
+
+        // CARGA DATOS AL INICIAR
+        window.addEventListener('DOMContentLoaded', cargarEnlaces);
+
+        function cargarEnlaces() {
+            const enlaces = JSON.parse(localStorage.getItem('enlaces')) || [];
+            
+            if (enlaces.length === 0) {
+                enlaces.push({
+                    id: Date.now(),
+                    titulo: 'De billares s Legazpi',
+                    url: 'https://www.emtmadrid.es/PMVVisor/pmv.aspx?stopnum=1140&size=3'
+                });
+                guardarEnlaces(enlaces);
+            }
+
+            renderizarBotones(enlaces);
+        }
+
+        function renderizarBotones(enlaces) {
+            const contenedor = document.getElementById('contenedorBotones');
+            
+            if (enlaces.length === 0) {
+                contenedor.innerHTML = '<div class="lista-vacia">No hay enlaces aún. ¡Agrega uno!</div>';
+                return;
+            }
+
+            contenedor.innerHTML = enlaces.map(enlace => `
+                <div class="boton-item">
+                    <a href="${enlace.url}" class="boton-enlace" target="_blank">${enlace.titulo}</a>
+                    <button class="boton-eliminar" onclick="eliminarEnlace(${enlace.id})">✕ Eliminar</button>
+                </div>
+            `).join('');
+        }
+
+        function agregarEnlace() {
+            const titulo = document.getElementById('titulo').value.trim();
+            const url = document.getElementById('enlace').value.trim();
+            const mensaje = document.getElementById('mensajeResultado');
+
+            if (!titulo) {
+                mostrarMensaje('Por favor ingresa un título', 'error');
+                return;
+            }
+
+            if (!url) {
+                mostrarMensaje('Por favor ingresa una URL', 'error');
+                return;
+            }
+
+            if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                mostrarMensaje('La URL debe comenzar con http:// o https://', 'error');
+                return;
+            }
+
+            const enlaces = JSON.parse(localStorage.getItem('enlaces')) || [];
+            enlaces.push({
+                id: Date.now(),
+                titulo: titulo,
+                url: url
+            });
+
+            guardarEnlaces(enlaces);
+            renderizarBotones(enlaces);
+            limpiarFormulario();
+            mostrarMensaje('✓ Enlace agregado correctamente', 'exito');
+        }
+
+        function eliminarEnlace(id) {
+            if (!confirm('¿Eliminar este enlace?')) return;
+
+            let enlaces = JSON.parse(localStorage.getItem('enlaces')) || [];
+            enlaces = enlaces.filter(e => e.id !== id);
+
+            guardarEnlaces(enlaces);
+            renderizarBotones(enlaces);
+            mostrarMensaje('✓ Enlace eliminado', 'exito');
+        }
+
+        function guardarEnlaces(enlaces) {
+            localStorage.setItem('enlaces', JSON.stringify(enlaces));
+        }
+
+        function limpiarFormulario() {
+            document.getElementById('titulo').value = '';
+            document.getElementById('enlace').value = '';
+            document.getElementById('titulo').focus();
+            document.getElementById('mensajeResultado').style.display = 'none';
+        }
+
+        function mostrarMensaje(texto, tipo) {
+            const mensaje = document.getElementById('mensajeResultado');
+            mensaje.textContent = texto;
+            mensaje.className = 'mensaje ' + tipo;
+            setTimeout(() => {
+                mensaje.style.display = 'none';
+            }, 3000);
+        }
+
+        document.getElementById('enlace').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') agregarEnlace();
+        });
+    </script>
+</body>
+</html>
