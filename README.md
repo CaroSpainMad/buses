@@ -13,51 +13,22 @@ Gestor de enlaces como Progressive Web App. Funciona offline y se puede instalar
 
 ## INSTALACIÓN EN GITHUB PAGES
 
-### 1. CREAR REPOSITORIO EN GITHUB
+### INSTRUCCIONES PARA GITHUB (SIN TERMINAL)
 
-1. Ve a https://github.com/new
-2. **Nombre del repo**: `mis-enlaces` (o el que prefieras)
-3. **Privacidad**: Public
-4. **NO** marques "Add a README file"
-5. Click en "Create repository"
+1. Ve a https://github.com/CaroSpainMad/buses
+2. Click en **"Add file"** → **"Upload files"**
+3. Arrastra estos 4 archivos:
+   - `index.html`
+   - `manifest.json`
+   - `sw.js`
+   - `README.md`
+4. Click en **"Commit changes"**
+5. Ve a **Settings** → **Pages**
+6. En "Source" selecciona **"Deploy from a branch"**
+7. En "Branch" selecciona **"main"** y **"/ (root)"**
+8. Click en **"Save"**
 
-### 2. CLONAR EL REPO EN TU PC
-
-```bash
-git clone https://github.com/TU_USUARIO/mis-enlaces.git
-cd mis-enlaces
-```
-
-Reemplaza `TU_USUARIO` con tu nombre de usuario de GitHub.
-
-### 3. COPIAR LOS ARCHIVOS
-
-Coloca estos 4 archivos en la carpeta `mis-enlaces`:
-
-- `index.html`
-- `manifest.json`
-- `sw.js`
-- `README.md`
-
-### 4. SUBIR A GITHUB
-
-```bash
-git add .
-git commit -m "Versión inicial de la PWA"
-git push origin main
-```
-
-### 5. ACTIVAR GITHUB PAGES
-
-1. En GitHub, ve a Settings del repositorio
-2. Baja a "Pages" (lado izquierdo)
-3. En "Source", selecciona **"Deploy from a branch"**
-4. En "Branch" selecciona **"main"** y **"/root"**
-5. Click en "Save"
-
-**Tu app estará en**: `https://TU_USUARIO.github.io/mis-enlaces`
-
-(Reemplaza `TU_USUARIO` con tu usuario de GitHub)
+**Tu app estará en**: `https://CaroSpainMad.github.io/buses`
 
 ## INSTALAR COMO APP
 

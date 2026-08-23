@@ -1,8 +1,10 @@
-const CACHE_NAME = 'enlaces-pwa-v1';
+const CACHE_NAME = 'enlaces-pwa-v2';
 const urlsToCache = [
-  '/',
-  '/index.html',
-  '/manifest.json'
+  '/buses/',
+  '/buses/index.html',
+  '/buses/manifest.json',
+  '/buses/icon-192.png',
+  '/buses/icon-512.png'
 ];
 
 // INSTALAR SERVICE WORKER
