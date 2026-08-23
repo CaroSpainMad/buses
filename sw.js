@@ -34,14 +34,6 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
-
-  // Nunca cachear favicons externos (siempre red)
-  if (url.hostname.includes('google.com')) {
-    event.respondWith(fetch(event.request).catch(() => new Response('', {status: 200})));
-    return;
-  }
-
   event.respondWith(
     caches.match(event.request).then((response) => {
       if (response) {
