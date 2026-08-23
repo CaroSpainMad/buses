@@ -6,8 +6,8 @@
   "scope": "/buses/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "theme_color": "#667eea",
-  "background_color": "#ffffff",
+  "theme_color": "#0f1115",
+  "background_color": "#0f1115",
   "icons": [
     {
       "src": "/buses/icon-192.png",

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'enlaces-pwa-v2';
+const CACHE_NAME = 'enlaces-pwa-v3';
 const urlsToCache = [
   '/buses/',
   '/buses/index.html',
@@ -7,7 +7,6 @@ const urlsToCache = [
   '/buses/icon-512.png'
 ];
 
-// INSTALAR SERVICE WORKER
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
@@ -19,7 +18,6 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-// ACTIVAR SERVICE WORKER
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
@@ -35,27 +33,31 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// ESTRATEGIA: CACHE FIRST, FALLBACK NETWORK
 self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+
+  // Nunca cachear favicons externos (siempre red)
+  if (url.hostname.includes('google.com')) {
+    event.respondWith(fetch(event.request).catch(() => new Response('', {status: 200})));
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then((response) => {
       if (response) {
         return response;
       }
-
       return fetch(event.request).then((response) => {
         if (!response || response.status !== 200 || response.type === 'error') {
           return response;
         }
-
         const responseToCache = response.clone();
         caches.open(CACHE_NAME).then((cache) => {
           cache.put(event.request, responseToCache);
         });
-
         return response;
       }).catch(() => {
-        return caches.match('/index.html');
+        return caches.match('/buses/index.html');
       });
     })
   );
