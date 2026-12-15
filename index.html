@@ -381,6 +381,7 @@ window.addEventListener('DOMContentLoaded', () => {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/buses/sw.js').catch(()=>{});
   }
+  configurarEventosLista();
   cargarEnlaces();
   document.getElementById('buscador').addEventListener('input', e => {
     filtroTexto = e.target.value.toLowerCase();
@@ -391,12 +392,24 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('overlayIE').addEventListener('click', e => { if(e.target.id==='overlayIE') cerrarImportExport(); });
 });
 
+function leerJSON(clave){
+  try { return JSON.parse(localStorage.getItem(clave)); } catch(err) { return null; }
+}
+
 function cargarEnlaces(){
-  const guardado = JSON.parse(localStorage.getItem('enlaces_v2')) || null;
-  if (guardado) {
-    enlaces = guardado;
+  const guardado = leerJSON('enlaces_v2');
+  if (Array.isArray(guardado)) {
+    enlaces = guardado.filter(e => e && typeof e.titulo === 'string' && typeof e.url === 'string')
+      .map((e,i) => ({
+        id: Number(e.id) || (Date.now()+i),
+        titulo: e.titulo,
+        url: e.url,
+        categoria: (typeof e.categoria === 'string' && e.categoria) ? e.categoria : 'General',
+        orden: Number.isFinite(e.orden) ? e.orden : i
+      }));
   } else {
-    const antiguo = JSON.parse(localStorage.getItem('enlaces')) || [];
+    const antiguoRaw = leerJSON('enlaces');
+    const antiguo = Array.isArray(antiguoRaw) ? antiguoRaw : [];
     if (antiguo.length) {
       enlaces = antiguo.map((e,i) => ({...e, categoria:'General', orden:i}));
     } else {
@@ -414,7 +427,8 @@ function cargarEnlaces(){
 }
 
 function guardarEnlaces(){
-  localStorage.setItem('enlaces_v2', JSON.stringify(enlaces));
+  try { localStorage.setItem('enlaces_v2', JSON.stringify(enlaces)); }
+  catch(err) { mostrarToast('No se pudo guardar en este navegador'); }
 }
 
 function render(){
@@ -428,7 +442,7 @@ function renderChips(){
   cont.innerHTML = cats.map(cat => {
     const count = cat === 'Todos' ? enlaces.length : enlaces.filter(e => (e.categoria||'General') === cat).length;
     const active = cat === categoriaActiva ? 'active' : '';
-    return `<div class="chip ${active}" onclick="seleccionarCategoria('${escapeAttr(cat)}')">${escapeHtml(cat)} <span class="count">${count}</span></div>`;
+    return `<div class="chip ${active}" data-cat="${escapeAttr(cat)}">${escapeHtml(cat)} <span class="count">${count}</span></div>`;
   }).join('');
 }
 
@@ -462,25 +476,21 @@ function renderLista(){
     let dominio = '';
     try { dominio = new URL(e.url).hostname.replace('www.',''); } catch(err) { dominio = e.url; }
     return `
-    <div class="card" draggable="true" data-id="${e.id}"
-         ondragstart="onDragStart(event, ${e.id})"
-         ondragover="onDragOver(event, ${e.id})"
-         ondrop="onDrop(event, ${e.id})"
-         ondragend="onDragEnd(event)">
+    <div class="card" draggable="true" data-id="${Number(e.id)}">
       <div class="drag-handle">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
       </div>
       <div class="favicon" style="background:${colorPorDominio(dominio)}"><span style="color:white;font-weight:800;font-size:15px;">${(dominio[0]||'?').toUpperCase()}</span></div>
-      <div class="info" onclick="abrirEnlace('${escapeAttr(e.url)}')">
+      <div class="info" data-accion="abrir">
         <div class="titulo">${escapeHtml(e.titulo)}</div>
         <div class="url">${escapeHtml(dominio)}</div>
         <span class="badge-cat">${escapeHtml(e.categoria||'General')}</span>
       </div>
       <div class="acciones">
-        <button class="icon-btn" onclick="editarEnlace(${e.id})" title="Editar">
+        <button class="icon-btn" data-accion="editar" title="Editar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
         </button>
-        <button class="icon-btn danger" onclick="eliminarEnlace(${e.id})" title="Eliminar">
+        <button class="icon-btn danger" data-accion="eliminar" title="Eliminar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
         </button>
       </div>
@@ -488,8 +498,55 @@ function renderLista(){
   }).join('');
 }
 
+function urlValida(url){
+  return typeof url === 'string' && /^https?:\/\//i.test(url.trim());
+}
+
 function abrirEnlace(url){
-  window.open(url, '_blank');
+  if (!urlValida(url)) { mostrarToast('URL no valida'); return; }
+  window.open(url, '_blank', 'noopener');
+}
+
+function configurarEventosLista(){
+  const chips = document.getElementById('chipsCategorias');
+  chips.addEventListener('click', ev => {
+    const chip = ev.target.closest('.chip');
+    if (chip) seleccionarCategoria(chip.dataset.cat);
+  });
+
+  const lista = document.getElementById('lista');
+  lista.addEventListener('click', ev => {
+    const el = ev.target.closest('[data-accion]');
+    const card = ev.target.closest('.card');
+    if (!el || !card) return;
+    const id = Number(card.dataset.id);
+    const accion = el.dataset.accion;
+    if (accion === 'abrir') {
+      const e = enlaces.find(x => x.id === id);
+      if (e) abrirEnlace(e.url);
+    } else if (accion === 'editar') {
+      editarEnlace(id);
+    } else if (accion === 'eliminar') {
+      eliminarEnlace(id);
+    }
+  });
+  lista.addEventListener('dragstart', ev => {
+    const card = ev.target.closest('.card');
+    if (card) onDragStart(ev, Number(card.dataset.id), card);
+  });
+  lista.addEventListener('dragover', ev => {
+    const card = ev.target.closest('.card');
+    if (card) onDragOver(ev, Number(card.dataset.id), card);
+  });
+  lista.addEventListener('dragleave', ev => {
+    const card = ev.target.closest('.card');
+    if (card && !card.contains(ev.relatedTarget)) card.classList.remove('drag-over');
+  });
+  lista.addEventListener('drop', ev => {
+    const card = ev.target.closest('.card');
+    if (card) onDrop(ev, Number(card.dataset.id));
+  });
+  lista.addEventListener('dragend', onDragEnd);
 }
 
 function colorPorDominio(dominio){
@@ -499,14 +556,15 @@ function colorPorDominio(dominio){
   return paleta[Math.abs(hash) % paleta.length];
 }
 
-function onDragStart(ev, id){
+function onDragStart(ev, id, card){
   draggedId = id;
-  ev.target.classList.add('dragging');
+  card.classList.add('dragging');
   ev.dataTransfer.effectAllowed = 'move';
+  try { ev.dataTransfer.setData('text/plain', String(id)); } catch(err) {}
 }
-function onDragOver(ev, id){
+function onDragOver(ev, id, card){
   ev.preventDefault();
-  if (id !== draggedId) ev.currentTarget.classList.add('drag-over');
+  if (id !== draggedId) card.classList.add('drag-over');
 }
 function onDrop(ev, targetId){
   ev.preventDefault();
@@ -524,8 +582,9 @@ function onDrop(ev, targetId){
   render();
 }
 function onDragEnd(ev){
-  ev.target.classList.remove('dragging');
+  document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
   document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  draggedId = null;
 }
 
 function abrirModalEnlace(){
@@ -568,12 +627,13 @@ function guardarEnlace(){
 
   if (!titulo) { mostrarToast('Falta el titulo'); return; }
   if (!url) { mostrarToast('Falta la URL'); return; }
-  if (!url.startsWith('http://') && !url.startsWith('https://')) {
+  if (!urlValida(url)) {
     mostrarToast('La URL debe empezar por http:// o https://'); return;
   }
 
   if (id) {
     const e = enlaces.find(x => x.id == id);
+    if (!e) { cerrarModalEnlace(); return; }
     e.titulo = titulo; e.url = url; e.categoria = categoria;
     mostrarToast('Enlace actualizado');
   } else {
@@ -621,15 +681,26 @@ function importarJSON(ev){
     try {
       const data = JSON.parse(e.target.result);
       if (!Array.isArray(data)) throw new Error('Formato invalido');
-      const validos = data.filter(x => x.titulo && x.url);
+      const validos = data.filter(x => x && typeof x.titulo === 'string' && x.titulo.trim() && urlValida(x.url));
       if (!validos.length) throw new Error('Sin enlaces validos');
-      enlaces = validos.map((x,i) => ({
-        id: x.id || Date.now()+i,
-        titulo: x.titulo,
-        url: x.url,
-        categoria: x.categoria || 'General',
-        orden: x.orden ?? i
-      }));
+      const descartados = data.length - validos.length;
+      let msg = 'Esto reemplazara tus ' + enlaces.length + ' enlaces actuales por ' + validos.length + ' del archivo.';
+      if (descartados > 0) msg += '\n(' + descartados + ' entradas invalidas se ignoraran.)';
+      msg += '\n\n¿Continuar?';
+      if (!confirm(msg)) { mostrarToast('Importacion cancelada'); return; }
+      const usados = new Set();
+      enlaces = validos.map((x,i) => {
+        let id = Number(x.id);
+        if (!Number.isFinite(id) || usados.has(id)) id = Date.now()*1000 + i;
+        usados.add(id);
+        return {
+          id,
+          titulo: x.titulo.trim(),
+          url: x.url.trim(),
+          categoria: (typeof x.categoria === 'string' && x.categoria.trim()) ? x.categoria.trim() : 'General',
+          orden: Number.isFinite(x.orden) ? x.orden : i
+        };
+      });
       guardarEnlaces();
       render();
       cerrarImportExport();
@@ -644,7 +715,7 @@ function importarJSON(ev){
 
 function mostrarToast(texto){
   const t = document.getElementById('toast');
-  t.innerHTML = '<span>' + texto + '</span>';
+  t.textContent = texto;
   t.className = 'toast show';
   setTimeout(() => t.classList.remove('show'), 2500);
 }
@@ -655,7 +726,7 @@ function escapeHtml(str){
   return d.innerHTML;
 }
 function escapeAttr(str){
-  return String(str).replace(/'/g, "&#39;").replace(/"/g,"&quot;");
+  return String(str).replace(/&/g,"&amp;").replace(/'/g, "&#39;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 }
 </script>
 </body>
