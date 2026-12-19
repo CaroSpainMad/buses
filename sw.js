@@ -1,4 +1,5 @@
-const CACHE_NAME = 'enlaces-pwa-v3';
+const CACHE_PREFIX = 'enlaces-pwa-';
+const CACHE_NAME = CACHE_PREFIX + 'v4';
 const urlsToCache = [
   '/buses/',
   '/buses/index.html',
@@ -23,7 +24,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
+          if (cacheName.startsWith(CACHE_PREFIX) && cacheName !== CACHE_NAME) {
             return caches.delete(cacheName);
           }
         })
